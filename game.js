@@ -1,6 +1,9 @@
 const canvas= document.getElementById("gameCanvas");
 const ctx= canvas.getContext("2d");
 
+const scoretext=document.getElementById("scoretext");
+const metatext=document.getElementById("metatext");
+
 const tilesize=18;
 const cols=canvas.width/tilesize;
 const rows=canvas.height/tilesize;
@@ -10,6 +13,11 @@ const lcdgrid="#8bac0f";
 const lcdmid="#306230";
 const lcddark="#0f380f";
 
+const foodpoints=10;
+
+let speedlvl=5;
+let gamestate="playing";
+
 let snake=[
   {x:8,y:8},
   {x:7,y:8},
@@ -18,6 +26,62 @@ let snake=[
 ];
 let dir={x:1,y:0};
 let food={x:12,y:8};
+let score=0;
+let lasttick=0;
+
+function tickdelay(){
+  return Math.max(58,225-(speedlvl-1)*19);
+}
+
+function isonsnake(x,y){
+  return snake.some((s)=>s.x===x && s.y===y);
+}
+function randomfreecell(){
+  const free=[];
+  for (let y=0; y<rows; y++){
+    for (let x=0; x<cols; x++){
+      if (isonsnake(x,y)) continue;
+      if (food && food.x===x && food.y===y) continue;
+      free.push({x:x,y:y});
+    }
+  }
+  if (!free.length) return {x:0,y:0};
+  return free[Math.floor(Math.random()*free.length)];
+}
+
+function updatehud(){
+  scoretext.textContent=String(score).padStart(4,"0");
+  metatext.textContent="CLS L"+speedlvl;
+}
+
+function stepgame(){
+  let nx=snake[0].x+dir.x;
+  let ny=snake[0].y+dir.y;
+
+  if (nx<0) nx=cols-1;
+  if (nx>=cols) nx=0;
+  if (ny<0) ny=rows-1;
+  if (ny>=rows) ny=0;
+
+  const eatingfood=(nx===food.x && ny===food.y);
+  const bodycheck=eatingfood ? snake : snake.slice(0,-1);
+
+  if (bodycheck.some((s)=>s.x===nx && s.y===ny)){
+    gamestate="gameover";
+    return;
+  }
+
+  snake.unshift({x:nx,y:ny});
+
+  if (eatingfood){
+    score+=foodpoints;
+    food=randomfreecell();
+  } else {
+    snake.pop();
+  }
+
+  updatehud();
+}
 
 function drawgrid(){
   ctx.fillStyle=lcdbg;
@@ -84,6 +148,37 @@ function drawsnake(){
   }
 }
 
-drawgrid();
-drawfood();
-drawsnake();
+function drawoverlay(title,sub1,sub2){
+  ctx.fillStyle="rgba(155,188,15,0.88)";
+  ctx.fillRect(28,74,canvas.width-56,140);
+  ctx.strokeStyle=lcddark;
+  ctx.lineWidth=3;
+  ctx.strokeRect(28,74,canvas.width-56,140);
+
+  ctx.fillStyle=lcddark;
+  ctx.textAlign="center";
+  ctx.font="bold 15px 'Press Start 2P',monospace";
+  ctx.fillText(title,canvas.width/2,118);
+  ctx.font="9px 'Press Start 2P',monospace";
+  ctx.fillText(sub1,canvas.width/2,152);
+  ctx.fillText(sub2,canvas.width/2,184);
+}
+
+function gameloop(now){
+  if (gamestate==="playing" && now-lasttick>=tickdelay()){
+    lasttick=now;
+    stepgame();
+  }
+
+  drawgrid();
+  drawfood();
+  drawsnake();
+
+  if (gamestate==="gameover"){
+    drawoverlay("GAME OVER","SCORE: "+score,"RELOAD TO RETRY");
+  }
+  requestAnimationFrame(gameloop);
+}
+
+updatehud();
+requestAnimationFrame(gameloop);
