@@ -3,6 +3,7 @@ const ctx= canvas.getContext("2d");
 
 const scoretext=document.getElementById("scoretext");
 const metatext=document.getElementById("metatext");
+const pausebutton=document.getElementById("pausebutton");
 
 const tilesize=18;
 const cols=canvas.width/tilesize;
@@ -25,6 +26,7 @@ let snake=[
   {x:5,y:8}
 ];
 let dir={x:1,y:0};
+let inputqueue=[];
 let food={x:12,y:8};
 let score=0;
 let lasttick=0;
@@ -54,7 +56,42 @@ function updatehud(){
   metatext.textContent="CLS L"+speedlvl;
 }
 
+function queuedir(nx,ny){
+  if (gamestate!=="playing") return;
+  const last=inputqueue.length?inputqueue[inputqueue.length-1]:dir;
+  if (last.x+nx===0 && last.y+ny===0) return;
+  if (last.x===nx && last.y===ny) return;
+  if (inputqueue.length<2){
+    inputqueue.push({x:nx,y:ny});
+  }
+}
+
+function handleok(){
+  if (gamestate==="playing"){
+    gamestate="paused";
+    pausebutton.textContent=">";
+  } else if (gamestate==="paused"){
+    gamestate="playing";
+    lasttick=performance.now();
+    pausebutton.textContent="II";
+  } else if (gamestate==="gameover"){
+    const cy=Math.floor(rows/2);
+    snake=[{x:8,y:cy},{x:7,y:cy},{x:6,y:cy},{x:5,y:cy}];
+    dir={x:1,y:0};
+    inputqueue=[];
+    score=0;
+    food=randomfreecell();
+    gamestate="playing";
+    lasttick=performance.now();
+    updatehud();
+  }
+}
+
 function stepgame(){
+  if (inputqueue.length){
+    dir=inputqueue.shift();
+  }
+
   let nx=snake[0].x+dir.x;
   let ny=snake[0].y+dir.y;
 
@@ -174,11 +211,32 @@ function gameloop(now){
   drawfood();
   drawsnake();
 
-  if (gamestate==="gameover"){
-    drawoverlay("GAME OVER","SCORE: "+score,"RELOAD TO RETRY");
+  if (gamestate==="paused"){
+    drawoverlay("PAUSED","SCORE: "+score,"TAP OK TO RESUME");
+  } else if (gamestate==="gameover"){
+    drawoverlay("GAME OVER","SCORE: "+score,"TAP OK TO RETRY");
   }
   requestAnimationFrame(gameloop);
 }
+
+window.addEventListener("keydown",(e)=>{
+  if (e.key==="ArrowUp"||e.key==="w"||e.key==="W"){e.preventDefault();queuedir(0,-1);}
+  else if (e.key==="ArrowDown"||e.key==="s"||e.key==="S"){e.preventDefault();queuedir(0,1);}
+  else if (e.key==="ArrowLeft"||e.key==="a"||e.key==="A"){e.preventDefault();queuedir(-1,0);}
+  else if (e.key==="ArrowRight"||e.key==="d"||e.key==="D"){e.preventDefault();queuedir(1,0);}
+  else if (e.key===" "||e.key==="Enter"){e.preventDefault();handleok();}
+});
+
+function bindpad(id,fn){
+  const el=document.getElementById(id);
+  el.addEventListener("touchstart",(e)=>{e.preventDefault();fn();});
+  el.addEventListener("mousedown",(e)=>{e.preventDefault();fn();});
+}
+bindpad("up",()=>queuedir(0,-1));
+bindpad("down",()=>queuedir(0,1));
+bindpad("left",()=>queuedir(-1,0));
+bindpad("right",()=>queuedir(1,0));
+bindpad("okbtn",handleok);
 
 updatehud();
 requestAnimationFrame(gameloop);
