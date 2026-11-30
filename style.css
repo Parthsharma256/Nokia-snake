@@ -42,6 +42,30 @@ body {
   letter-spacing:1px;
   color:#cbd5e1;
 }
+.utilbtns{
+  display:flex;
+  gap:6px;
+}
+.minibtn{
+  font-family:"Press Start 2P",monospace;
+  font-size:9px;
+  padding:6px 8px;
+  color:#e2e8f0;
+  background-color:#3a4358;
+  border:2px solid #1b202b;
+  border-top-color:#5a6580;
+  border-radius:5px;
+  box-shadow:0 3px 0 #1b202b;
+  cursor:pointer;
+}
+.minibtn:active{
+  transform:translateY(2px);
+  box-shadow:0 1px 0 #1b202b;
+}
+.minibtn.muted{
+  color:#94a3b8;
+  background-color:#242a38;
+}
 
 .lcdbezel{
   background-color:#9bbc0f;
@@ -49,6 +73,32 @@ body {
   border-radius:10px;
   padding:8px;
   box-shadow:inset 0 0 12px rgba(15,56,15,0.28);
+}
+.hudrow{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  color:#0f380f;
+  font-size:10px;
+  padding-bottom:6px;
+  margin-bottom:6px;
+  border-bottom:2px solid #0f380f;
+}
+.bonuswrap{
+  flex:1;
+  height:8px;
+  border:2px solid #0f380f;
+  background-color:#8bac0f;
+  visibility:hidden;
+}
+.bonuswrap.show{
+  visibility:visible;
+}
+.bonusfill{
+  height:100%;
+  width:100%;
+  background-color:#0f380f;
 }
 
 #gameCanvas {
@@ -59,3 +109,41 @@ body {
   image-rendering:pixelated;
   touch-action:none;
 }
+
+.dpadarea{
+  display:flex;
+  justify-content:center;
+  padding:4px 0 2px;
+}
+.dpadgrid{
+  display:grid;
+  grid-template-columns:repeat(3,64px);
+  grid-template-rows:repeat(3,56px);
+  gap:8px;
+}
+.dpad_button{
+display:flex;
+justify-content:center;
+align-items:center;
+font-family:"Press Start 2P",monospace;
+font-size:12px;
+color:#e2e8f0;
+background-color:#394257;
+border:3px solid #1b202b;
+border-top-color:#5b6782;
+border-radius:10px;
+box-shadow:0 4px 0 #1b202b;
+cursor:pointer;
+touch-action:none;
+user-select:none;
+}
+.dpad_button:active{
+  transform:translateY(3px);
+  box-shadow:0 1px 0 #1b202b;
+  background-color:#2c3345;
+}
+.dpad_button.up{grid-column:2;grid-row:1;}
+.dpad_button.left{grid-column:1;grid-row:2;}
+.dpad_button.ok{grid-column:2;grid-row:2;font-size:10px;background-color:#475569;}
+.dpad_button.right{grid-column:3;grid-row:2;}
+.dpad_button.down{grid-column:2;grid-row:3;}

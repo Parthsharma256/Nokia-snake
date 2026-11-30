@@ -11,10 +11,32 @@
     <div class="phoneshell">
       <div class="topbar">
         <span class="brandtag">NOKIA 3310</span>
+        <div class="utilbtns">
+          <button id="mutebutton" class="minibtn">SFX</button>
+          <button id="pausebutton" class="minibtn">II</button>
+          <button id="fsbutton" class="minibtn">[]</button>
+        </div>
       </div>
       <div class="lcdbezel">
+        <div class="hudrow">
+          <span id="scoretext">0000</span>
+          <div id="bonuswrap" class="bonuswrap">
+            <div id="bonusfill" class="bonusfill"></div>
+          </div>
+          <span id="metatext">CLS L5</span>
+        </div>
         <canvas id="gameCanvas" width="360" height="288"></canvas>
       </div>
+      <div class="dpadarea">
+        <div class="dpadgrid">
+          <button id="up" class="dpad_button up" aria-label="Up"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor"><polygon points="8,2 14,13 2,13"/></svg></button>
+          <button id="left" class="dpad_button left" aria-label="Left"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor"><polygon points="2,8 13,2 13,14"/></svg></button>
+          <button id="okbtn" class="dpad_button ok" aria-label="OK">OK</button>
+          <button id="right" class="dpad_button right" aria-label="Right"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor"><polygon points="14,8 3,2 3,14"/></svg></button>
+          <button id="down" class="dpad_button down" aria-label="Down"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor"><polygon points="8,14 2,3 14,3"/></svg></button>
+        </div>
+      </div>
     </div>
+    <script src="game.js"></script>
   </body>
 </html>
