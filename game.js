@@ -16,20 +16,23 @@ const lcddark="#0f380f";
 
 const foodpoints=10;
 
-let speedlvl=5;
-let gamestate="playing";
-
-let snake=[
-  {x:8,y:8},
-  {x:7,y:8},
-  {x:6,y:8},
-  {x:5,y:8}
+const modes=[
+  {id:"classic",label:"CLASSIC",short:"CLS",desc:"Wrap edges"}
 ];
+
+let modeidx=0;
+let speedlvl=5;
+let menurow=0;
+let gamestate="title";
+
+let snake=[];
 let dir={x:1,y:0};
 let inputqueue=[];
 let food={x:12,y:8};
 let score=0;
+
 let lasttick=0;
+let animtick=0;
 
 function tickdelay(){
   return Math.max(58,225-(speedlvl-1)*19);
@@ -52,11 +55,43 @@ function randomfreecell(){
 }
 
 function updatehud(){
+  const m=modes[modeidx];
   scoretext.textContent=String(score).padStart(4,"0");
-  metatext.textContent="CLS L"+speedlvl;
+  metatext.textContent=m.short+" L"+speedlvl;
+}
+
+function startgame(){
+  const cy=Math.floor(rows/2);
+  snake=[
+    {x:8,y:cy},
+    {x:7,y:cy},
+    {x:6,y:cy},
+    {x:5,y:cy}
+  ];
+  dir={x:1,y:0};
+  inputqueue=[];
+  score=0;
+  food=randomfreecell();
+  gamestate="playing";
+  lasttick=performance.now();
+  pausebutton.textContent="II";
+  updatehud();
 }
 
 function queuedir(nx,ny){
+  if (gamestate==="title"){
+    if (ny!==0){
+      menurow=(menurow+1)%2;
+    } else if (nx!==0){
+      if (menurow===0){
+        modeidx=(modeidx+nx+modes.length)%modes.length;
+      } else {
+        speedlvl=Math.max(1,Math.min(9,speedlvl+nx));
+      }
+      updatehud();
+    }
+    return;
+  }
   if (gamestate!=="playing") return;
   const last=inputqueue.length?inputqueue[inputqueue.length-1]:dir;
   if (last.x+nx===0 && last.y+ny===0) return;
@@ -67,7 +102,9 @@ function queuedir(nx,ny){
 }
 
 function handleok(){
-  if (gamestate==="playing"){
+  if (gamestate==="title"){
+    startgame();
+  } else if (gamestate==="playing"){
     gamestate="paused";
     pausebutton.textContent=">";
   } else if (gamestate==="paused"){
@@ -75,14 +112,7 @@ function handleok(){
     lasttick=performance.now();
     pausebutton.textContent="II";
   } else if (gamestate==="gameover"){
-    const cy=Math.floor(rows/2);
-    snake=[{x:8,y:cy},{x:7,y:cy},{x:6,y:cy},{x:5,y:cy}];
-    dir={x:1,y:0};
-    inputqueue=[];
-    score=0;
-    food=randomfreecell();
-    gamestate="playing";
-    lasttick=performance.now();
+    gamestate="title";
     updatehud();
   }
 }
@@ -185,6 +215,33 @@ function drawsnake(){
   }
 }
 
+function drawtitle(){
+  ctx.fillStyle=lcdbg;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle=lcddark;
+  ctx.lineWidth=3;
+  ctx.strokeRect(8,8,canvas.width-16,canvas.height-16);
+
+  ctx.fillStyle=lcddark;
+  ctx.textAlign="center";
+  ctx.font="bold 20px 'Press Start 2P',monospace";
+  ctx.fillText("SNAKE II",canvas.width/2,58);
+
+  ctx.font="9px 'Press Start 2P',monospace";
+  const m=modes[modeidx];
+
+  ctx.fillText((menurow===0?"> ":"  ")+"MODE: "+m.label+(menurow===0?" <":"  "),canvas.width/2,112);
+  ctx.fillStyle=lcdmid;
+  ctx.fillText(m.desc,canvas.width/2,132);
+
+  ctx.fillStyle=lcddark;
+  ctx.fillText((menurow===1?"> ":"  ")+"SPEED: "+speedlvl+"/9"+(menurow===1?" <":"  "),canvas.width/2,168);
+
+  if (animtick%44<28){
+    ctx.fillText("PRESS OK / SPACE",canvas.width/2,250);
+  }
+}
+
 function drawoverlay(title,sub1,sub2){
   ctx.fillStyle="rgba(155,188,15,0.88)";
   ctx.fillRect(28,74,canvas.width-56,140);
@@ -202,19 +259,24 @@ function drawoverlay(title,sub1,sub2){
 }
 
 function gameloop(now){
-  if (gamestate==="playing" && now-lasttick>=tickdelay()){
-    lasttick=now;
-    stepgame();
-  }
+  animtick++;
+  if (gamestate==="title"){
+    drawtitle();
+  } else {
+    if (gamestate==="playing" && now-lasttick>=tickdelay()){
+      lasttick=now;
+      stepgame();
+    }
 
-  drawgrid();
-  drawfood();
-  drawsnake();
+    drawgrid();
+    drawfood();
+    drawsnake();
 
-  if (gamestate==="paused"){
-    drawoverlay("PAUSED","SCORE: "+score,"TAP OK TO RESUME");
-  } else if (gamestate==="gameover"){
-    drawoverlay("GAME OVER","SCORE: "+score,"TAP OK TO RETRY");
+    if (gamestate==="paused"){
+      drawoverlay("PAUSED","SCORE: "+score,"TAP OK TO RESUME");
+    } else if (gamestate==="gameover"){
+      drawoverlay("GAME OVER","SCORE: "+score,"TAP OK FOR MENU");
+    }
   }
   requestAnimationFrame(gameloop);
 }
