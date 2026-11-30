@@ -17,7 +17,9 @@ const lcddark="#0f380f";
 const foodpoints=10;
 
 const modes=[
-  {id:"classic",label:"CLASSIC",short:"CLS",desc:"Wrap edges"}
+  {id:"classic",label:"CLASSIC",short:"CLS",desc:"Wrap edges"},
+  {id:"box",label:"BOX",short:"BOX",desc:"Solid walls"},
+  {id:"maze",label:"MAZE",short:"MAZ",desc:"Pixel rails"}
 ];
 
 let modeidx=0;
@@ -30,14 +32,42 @@ let dir={x:1,y:0};
 let inputqueue=[];
 let food={x:12,y:8};
 let score=0;
+let newhigh=false;
+let walls=[];
 
 let lasttick=0;
 let animtick=0;
 
+function gethighkey(id){
+  return "nokia_snake_hi_"+id;
+}
+function gethighscore(id){
+  return Number(localStorage.getItem(gethighkey(id))||0);
+}
+function savehighscore(id,val){
+  localStorage.setItem(gethighkey(id),String(val));
+}
 function tickdelay(){
   return Math.max(58,225-(speedlvl-1)*19);
 }
 
+function buildwalls(modeid){
+  walls=[];
+  if (modeid==="maze"){
+    for (let x=4; x<cols-4; x++){
+      if (x===9 || x===10) continue;
+      walls.push({x:x,y:4});
+      walls.push({x:x,y:rows-5});
+    }
+    for (let y=6; y<rows-6; y++){
+      walls.push({x:4,y:y});
+      walls.push({x:cols-5,y:y});
+    }
+  }
+}
+function iswall(x,y){
+  return walls.some((w)=>w.x===x && w.y===y);
+}
 function isonsnake(x,y){
   return snake.some((s)=>s.x===x && s.y===y);
 }
@@ -45,7 +75,7 @@ function randomfreecell(){
   const free=[];
   for (let y=0; y<rows; y++){
     for (let x=0; x<cols; x++){
-      if (isonsnake(x,y)) continue;
+      if (iswall(x,y) || isonsnake(x,y)) continue;
       if (food && food.x===x && food.y===y) continue;
       free.push({x:x,y:y});
     }
@@ -61,6 +91,8 @@ function updatehud(){
 }
 
 function startgame(){
+  const m=modes[modeidx];
+  buildwalls(m.id);
   const cy=Math.floor(rows/2);
   snake=[
     {x:8,y:cy},
@@ -71,6 +103,7 @@ function startgame(){
   dir={x:1,y:0};
   inputqueue=[];
   score=0;
+  newhigh=false;
   food=randomfreecell();
   gamestate="playing";
   lasttick=performance.now();
@@ -117,6 +150,16 @@ function handleok(){
   }
 }
 
+function triggerdeath(){
+  gamestate="gameover";
+  const m=modes[modeidx];
+  if (score>gethighscore(m.id)){
+    savehighscore(m.id,score);
+    newhigh=true;
+  }
+  updatehud();
+}
+
 function stepgame(){
   if (inputqueue.length){
     dir=inputqueue.shift();
@@ -124,17 +167,30 @@ function stepgame(){
 
   let nx=snake[0].x+dir.x;
   let ny=snake[0].y+dir.y;
+  const modeid=modes[modeidx].id;
 
-  if (nx<0) nx=cols-1;
-  if (nx>=cols) nx=0;
-  if (ny<0) ny=rows-1;
-  if (ny>=rows) ny=0;
+  if (modeid==="box"){
+    if (nx<0 || nx>=cols || ny<0 || ny>=rows){
+      triggerdeath();
+      return;
+    }
+  } else {
+    if (nx<0) nx=cols-1;
+    if (nx>=cols) nx=0;
+    if (ny<0) ny=rows-1;
+    if (ny>=rows) ny=0;
+  }
+
+  if (iswall(nx,ny)){
+    triggerdeath();
+    return;
+  }
 
   const eatingfood=(nx===food.x && ny===food.y);
   const bodycheck=eatingfood ? snake : snake.slice(0,-1);
 
   if (bodycheck.some((s)=>s.x===nx && s.y===ny)){
-    gamestate="gameover";
+    triggerdeath();
     return;
   }
 
@@ -166,6 +222,21 @@ function drawgrid(){
     ctx.moveTo(0,y*tilesize);
     ctx.lineTo(canvas.width,y*tilesize);
     ctx.stroke();
+  }
+}
+
+function drawwalls(){
+  if (modes[modeidx].id==="box"){
+    ctx.strokeStyle=lcddark;
+    ctx.lineWidth=4;
+    ctx.strokeRect(2,2,canvas.width-4,canvas.height-4);
+  }
+  ctx.fillStyle=lcddark;
+  for (const w of walls){
+    ctx.fillRect(w.x*tilesize+1,w.y*tilesize+1,tilesize-2,tilesize-2);
+    ctx.fillStyle=lcdbg;
+    ctx.fillRect(w.x*tilesize+5,w.y*tilesize+5,tilesize-10,tilesize-10);
+    ctx.fillStyle=lcddark;
   }
 }
 
@@ -229,6 +300,7 @@ function drawtitle(){
 
   ctx.font="9px 'Press Start 2P',monospace";
   const m=modes[modeidx];
+  const hi=gethighscore(m.id);
 
   ctx.fillText((menurow===0?"> ":"  ")+"MODE: "+m.label+(menurow===0?" <":"  "),canvas.width/2,112);
   ctx.fillStyle=lcdmid;
@@ -236,6 +308,8 @@ function drawtitle(){
 
   ctx.fillStyle=lcddark;
   ctx.fillText((menurow===1?"> ":"  ")+"SPEED: "+speedlvl+"/9"+(menurow===1?" <":"  "),canvas.width/2,168);
+
+  ctx.fillText("BEST: "+String(hi).padStart(4,"0"),canvas.width/2,208);
 
   if (animtick%44<28){
     ctx.fillText("PRESS OK / SPACE",canvas.width/2,250);
@@ -269,13 +343,15 @@ function gameloop(now){
     }
 
     drawgrid();
+    drawwalls();
     drawfood();
     drawsnake();
 
     if (gamestate==="paused"){
       drawoverlay("PAUSED","SCORE: "+score,"TAP OK TO RESUME");
     } else if (gamestate==="gameover"){
-      drawoverlay("GAME OVER","SCORE: "+score,"TAP OK FOR MENU");
+      const line1=newhigh ? "NEW HIGH: "+score+"!" : "SCORE: "+score;
+      drawoverlay("GAME OVER",line1,"TAP OK FOR MENU");
     }
   }
   requestAnimationFrame(gameloop);
