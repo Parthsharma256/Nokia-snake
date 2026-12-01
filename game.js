@@ -5,6 +5,7 @@ const scoretext=document.getElementById("scoretext");
 const metatext=document.getElementById("metatext");
 const bonuswrap=document.getElementById("bonuswrap");
 const bonusfill=document.getElementById("bonusfill");
+const mutebutton=document.getElementById("mutebutton");
 const pausebutton=document.getElementById("pausebutton");
 
 const tilesize=18;
@@ -44,6 +45,8 @@ let bulges=[];
 
 let lasttick=0;
 let animtick=0;
+let sfx=null;
+let muted=false;
 
 function gethighkey(id){
   return "nokia_snake_hi_"+id;
@@ -56,6 +59,50 @@ function savehighscore(id,val){
 }
 function tickdelay(){
   return Math.max(58,225-(speedlvl-1)*19);
+}
+
+function playaudio(freq,duration,vol){
+  if (muted) return;
+  try{
+    if (!sfx){
+      sfx=new(window.AudioContext||window.webkitAudioContext)();
+    }
+    if (sfx.state==="suspended") sfx.resume();
+    const osc=sfx.createOscillator();
+    const gain=sfx.createGain();
+    osc.type="square";
+    osc.frequency.setValueAtTime(freq,sfx.currentTime);
+    gain.gain.setValueAtTime(vol||0.09,sfx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,sfx.currentTime+duration);
+    osc.connect(gain);
+    gain.connect(sfx.destination);
+    osc.start();
+    osc.stop(sfx.currentTime+duration);
+  } catch(e){}
+}
+function soundeat(){
+  playaudio(880,0.045,0.08);
+  setTimeout(()=>playaudio(1180,0.05,0.08),40);
+}
+function soundbonusspawn(){
+  playaudio(660,0.05,0.07);
+  setTimeout(()=>playaudio(880,0.05,0.07),60);
+}
+function soundbonuseat(){
+  playaudio(784,0.06,0.09);
+  setTimeout(()=>playaudio(1046,0.06,0.09),65);
+  setTimeout(()=>playaudio(1318,0.11,0.09),130);
+}
+function soundcrash(){
+  playaudio(220,0.12,0.12);
+  setTimeout(()=>playaudio(150,0.14,0.12),130);
+  setTimeout(()=>playaudio(95,0.24,0.12),280);
+}
+function soundstart(){
+  const notes=[659,587,370,415,554,494,293,330];
+  notes.forEach((n,i)=>{
+    setTimeout(()=>playaudio(n,0.055,0.06),i*60);
+  });
 }
 
 function buildwalls(modeid){
@@ -126,6 +173,7 @@ function startgame(){
   gamestate="playing";
   lasttick=performance.now();
   pausebutton.textContent="II";
+  soundstart();
   updatehud();
 }
 
@@ -133,12 +181,14 @@ function queuedir(nx,ny){
   if (gamestate==="title"){
     if (ny!==0){
       menurow=(menurow+1)%2;
+      playaudio(520,0.035,0.06);
     } else if (nx!==0){
       if (menurow===0){
         modeidx=(modeidx+nx+modes.length)%modes.length;
       } else {
         speedlvl=Math.max(1,Math.min(9,speedlvl+nx));
       }
+      playaudio(680,0.035,0.06);
       updatehud();
     }
     return;
@@ -158,12 +208,15 @@ function handleok(){
   } else if (gamestate==="playing"){
     gamestate="paused";
     pausebutton.textContent=">";
+    playaudio(440,0.05,0.07);
   } else if (gamestate==="paused"){
     gamestate="playing";
     lasttick=performance.now();
     pausebutton.textContent="II";
+    playaudio(660,0.05,0.07);
   } else if (gamestate==="gameover"){
     gamestate="title";
+    playaudio(540,0.05,0.07);
     updatehud();
   }
 }
@@ -175,6 +228,7 @@ function triggerdeath(){
     savehighscore(m.id,score);
     newhigh=true;
   }
+  soundcrash();
   updatehud();
 }
 
@@ -219,11 +273,13 @@ function stepgame(){
     appleseaten++;
     score+=foodpoints;
     bulges.push(0);
+    soundeat();
     food=randomfreecell(true);
     if (appleseaten%bonusinterval===0 && !bonus){
       const bpos=randomfreecell(false);
       const maxttl=Math.max(24,42-speedlvl*2);
       bonus={x:bpos.x,y:bpos.y,ttl:maxttl,maxttl:maxttl};
+      soundbonusspawn();
     }
   } else {
     snake.pop();
@@ -233,6 +289,7 @@ function stepgame(){
     score+=bonuspoints;
     bulges.push(0);
     bonus=null;
+    soundbonuseat();
   }
 
   bulges=bulges.map((idx)=>idx+1).filter((idx)=>idx<snake.length-1);
