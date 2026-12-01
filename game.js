@@ -7,6 +7,7 @@ const bonuswrap=document.getElementById("bonuswrap");
 const bonusfill=document.getElementById("bonusfill");
 const mutebutton=document.getElementById("mutebutton");
 const pausebutton=document.getElementById("pausebutton");
+const fsbutton=document.getElementById("fsbutton");
 
 const tilesize=18;
 const cols=canvas.width/tilesize;
@@ -44,6 +45,7 @@ let walls=[];
 let bulges=[];
 
 let lasttick=0;
+let deathticks=0;
 let animtick=0;
 let sfx=null;
 let muted=false;
@@ -223,7 +225,8 @@ function handleok(){
 }
 
 function triggerdeath(){
-  gamestate="gameover";
+  gamestate="dying";
+  deathticks=0;
   const m=modes[modeidx];
   if (score>gethighscore(m.id)){
     savehighscore(m.id,score);
@@ -364,6 +367,8 @@ function drawbonus(){
 }
 
 function drawsnake(){
+  if (gamestate==="dying" && Math.floor(deathticks/4)%2===0) return;
+
   for (let i=snake.length-1; i>=0; i--){
     const seg=snake[i];
     const px=seg.x*tilesize;
@@ -455,6 +460,11 @@ function gameloop(now){
     if (gamestate==="playing" && now-lasttick>=tickdelay()){
       lasttick=now;
       stepgame();
+    } else if (gamestate==="dying"){
+      deathticks++;
+      if (deathticks>34){
+        gamestate="gameover";
+      }
     }
 
     drawgrid();
@@ -524,6 +534,14 @@ mutebutton.addEventListener("click",()=>{
 
 pausebutton.addEventListener("click",()=>{
   if (gamestate==="playing"||gamestate==="paused") handleok();
+});
+
+fsbutton.addEventListener("click",()=>{
+  if (!document.fullscreenElement){
+    document.documentElement.requestFullscreen().catch(()=>{});
+  } else {
+    document.exitFullscreen().catch(()=>{});
+  }
 });
 
 updatehud();

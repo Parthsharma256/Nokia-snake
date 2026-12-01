@@ -147,3 +147,11 @@ user-select:none;
 .dpad_button.ok{grid-column:2;grid-row:2;font-size:10px;background-color:#475569;}
 .dpad_button.right{grid-column:3;grid-row:2;}
 .dpad_button.down{grid-column:2;grid-row:3;}
+
+@media (max-height:660px){
+  .dpadgrid{
+    grid-template-columns:repeat(3,58px);
+    grid-template-rows:repeat(3,48px);
+    gap:6px;
+  }
+}
