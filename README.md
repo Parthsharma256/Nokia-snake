@@ -1,0 +1,20 @@
+# Nokia Snake 3310
+Nokia Snake 3310 exactly what is says no intro needed +_+
+## Features
+- **3 Game Modes:** `CLASSIC` (wrap-around edges), `BOX` (solid outer walls), and `MAZE` (inner pixel rails).
+- **9 Diff Speed:** Adjust speed from 1 to 9 on title screen
+- **Bonus Spawns:** Every 5 apples spawns a +50 bonus fruit.
+- **High Scores:** Automatically saves best scores per mode using `localStorage`.
+- **Retro Web Audio:** Pure Web Audio API (no external mp3 :3 )
+
+## Controls
+- **Move / Menu:** Arrow keys, `WASD`, on-screen D-pad, or swipe on the LCD screen
+- **Start / Pause / Resume:** `Space`, `Enter`, `P`, or `OK` / `II` button
+- **Mute Audio:** `M` or `SFX` button
+- **Fullscreen:** `[]` button
+
+## Tech Stack
+- HTML5 Canvas
+- CSS
+- JavaScript
+- Web Audio API
