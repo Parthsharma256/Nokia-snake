@@ -3,6 +3,8 @@ const ctx= canvas.getContext("2d");
 
 const scoretext=document.getElementById("scoretext");
 const metatext=document.getElementById("metatext");
+const bonuswrap=document.getElementById("bonuswrap");
+const bonusfill=document.getElementById("bonusfill");
 const pausebutton=document.getElementById("pausebutton");
 
 const tilesize=18;
@@ -15,6 +17,8 @@ const lcdmid="#306230";
 const lcddark="#0f380f";
 
 const foodpoints=10;
+const bonuspoints=50;
+const bonusinterval=5;
 
 const modes=[
   {id:"classic",label:"CLASSIC",short:"CLS",desc:"Wrap edges"},
@@ -31,9 +35,12 @@ let snake=[];
 let dir={x:1,y:0};
 let inputqueue=[];
 let food={x:12,y:8};
+let bonus=null;
+let appleseaten=0;
 let score=0;
 let newhigh=false;
 let walls=[];
+let bulges=[];
 
 let lasttick=0;
 let animtick=0;
@@ -71,12 +78,13 @@ function iswall(x,y){
 function isonsnake(x,y){
   return snake.some((s)=>s.x===x && s.y===y);
 }
-function randomfreecell(){
+function randomfreecell(avoidbonus){
   const free=[];
   for (let y=0; y<rows; y++){
     for (let x=0; x<cols; x++){
       if (iswall(x,y) || isonsnake(x,y)) continue;
-      if (food && food.x===x && food.y===y) continue;
+      if (avoidbonus && bonus && bonus.x===x && bonus.y===y) continue;
+      if (!avoidbonus && food && food.x===x && food.y===y) continue;
       free.push({x:x,y:y});
     }
   }
@@ -88,6 +96,13 @@ function updatehud(){
   const m=modes[modeidx];
   scoretext.textContent=String(score).padStart(4,"0");
   metatext.textContent=m.short+" L"+speedlvl;
+  if (bonus && gamestate==="playing"){
+    bonuswrap.classList.add("show");
+    const pct=Math.max(0,(bonus.ttl/bonus.maxttl)*100);
+    bonusfill.style.width=pct+"%";
+  } else {
+    bonuswrap.classList.remove("show");
+  }
 }
 
 function startgame(){
@@ -102,9 +117,12 @@ function startgame(){
   ];
   dir={x:1,y:0};
   inputqueue=[];
+  appleseaten=0;
   score=0;
   newhigh=false;
-  food=randomfreecell();
+  bonus=null;
+  bulges=[];
+  food=randomfreecell(true);
   gamestate="playing";
   lasttick=performance.now();
   pausebutton.textContent="II";
@@ -187,6 +205,7 @@ function stepgame(){
   }
 
   const eatingfood=(nx===food.x && ny===food.y);
+  const eatingbonus=(bonus && nx===bonus.x && ny===bonus.y);
   const bodycheck=eatingfood ? snake : snake.slice(0,-1);
 
   if (bodycheck.some((s)=>s.x===nx && s.y===ny)){
@@ -197,10 +216,32 @@ function stepgame(){
   snake.unshift({x:nx,y:ny});
 
   if (eatingfood){
+    appleseaten++;
     score+=foodpoints;
-    food=randomfreecell();
+    bulges.push(0);
+    food=randomfreecell(true);
+    if (appleseaten%bonusinterval===0 && !bonus){
+      const bpos=randomfreecell(false);
+      const maxttl=Math.max(24,42-speedlvl*2);
+      bonus={x:bpos.x,y:bpos.y,ttl:maxttl,maxttl:maxttl};
+    }
   } else {
     snake.pop();
+  }
+
+  if (eatingbonus){
+    score+=bonuspoints;
+    bulges.push(0);
+    bonus=null;
+  }
+
+  bulges=bulges.map((idx)=>idx+1).filter((idx)=>idx<snake.length-1);
+
+  if (bonus){
+    bonus.ttl--;
+    if (bonus.ttl<=0){
+      bonus=null;
+    }
   }
 
   updatehud();
@@ -251,6 +292,19 @@ function drawfood(){
   ctx.fillRect(px+s,py+s*2-1,s,s);
 }
 
+function drawbonus(){
+  if (!bonus) return;
+  if (bonus.ttl<10 && animtick%8<4) return;
+  const px=bonus.x*tilesize;
+  const py=bonus.y*tilesize;
+  ctx.fillStyle=lcddark;
+  ctx.fillRect(px+3,py+4,tilesize-6,tilesize-8);
+  ctx.fillRect(px+5,py+2,tilesize-10,tilesize-4);
+  ctx.fillStyle=lcdbg;
+  ctx.fillRect(px+6,py+6,2,2);
+  ctx.fillRect(px+tilesize-8,py+6,2,2);
+}
+
 function drawsnake(){
   for (let i=snake.length-1; i>=0; i--){
     const seg=snake[i];
@@ -258,6 +312,7 @@ function drawsnake(){
     const py=seg.y*tilesize;
     const ishead=(i===0);
     const istail=(i===snake.length-1);
+    const hasbulge=bulges.includes(i);
 
     ctx.fillStyle=lcddark;
     if (ishead){
@@ -278,6 +333,8 @@ function drawsnake(){
       }
     } else if (istail){
       ctx.fillRect(px+4,py+4,tilesize-8,tilesize-8);
+    } else if (hasbulge){
+      ctx.fillRect(px+1,py+1,tilesize-2,tilesize-2);
     } else {
       ctx.fillRect(px+2,py+2,tilesize-4,tilesize-4);
       ctx.fillStyle=lcdmid;
@@ -345,6 +402,7 @@ function gameloop(now){
     drawgrid();
     drawwalls();
     drawfood();
+    drawbonus();
     drawsnake();
 
     if (gamestate==="paused"){
