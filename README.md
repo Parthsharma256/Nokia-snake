@@ -1,5 +1,5 @@
 # Nokia Snake 3310
-Nokia Snake 3310 exactly what is says no intro needed +_+
+Nokia Snake 3310 exactly what it says no intro needed +_+
 ## Features
 - **3 Game Modes:** `CLASSIC` (wrap-around edges), `BOX` (solid outer walls), and `MAZE` (inner pixel rails).
 - **9 Diff Speed:** Adjust speed from 1 to 9 on title screen
@@ -18,3 +18,7 @@ Nokia Snake 3310 exactly what is says no intro needed +_+
 - CSS
 - JavaScript
 - Web Audio API
+  
+**Hidden Credit**
+-Did I mention I created this on Android using Acode ~
+*In a single **night***
