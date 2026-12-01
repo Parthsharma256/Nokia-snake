@@ -543,6 +543,8 @@ fsbutton.addEventListener("click",()=>{
     document.exitFullscreen().catch(()=>{});
   }
 });
+window.focus();
+window.addEventListener("pointerdown",() => window.focus());
 
 updatehud();
 requestAnimationFrame(gameloop);
