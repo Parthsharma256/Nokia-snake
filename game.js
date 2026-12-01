@@ -47,6 +47,7 @@ let lasttick=0;
 let animtick=0;
 let sfx=null;
 let muted=false;
+let touchstart=null;
 
 function gethighkey(id){
   return "nokia_snake_hi_"+id;
@@ -478,6 +479,8 @@ window.addEventListener("keydown",(e)=>{
   else if (e.key==="ArrowLeft"||e.key==="a"||e.key==="A"){e.preventDefault();queuedir(-1,0);}
   else if (e.key==="ArrowRight"||e.key==="d"||e.key==="D"){e.preventDefault();queuedir(1,0);}
   else if (e.key===" "||e.key==="Enter"){e.preventDefault();handleok();}
+  else if (e.key==="p"||e.key==="P"){if(gamestate==="playing"||gamestate==="paused") handleok();}
+  else if (e.key==="m"||e.key==="M"){mutebutton.click();}
 });
 
 function bindpad(id,fn){
@@ -490,6 +493,38 @@ bindpad("down",()=>queuedir(0,1));
 bindpad("left",()=>queuedir(-1,0));
 bindpad("right",()=>queuedir(1,0));
 bindpad("okbtn",handleok);
+
+canvas.addEventListener("touchstart",(e)=>{
+  const t=e.touches[0];
+  touchstart={x:t.clientX,y:t.clientY};
+},{passive:true});
+
+canvas.addEventListener("touchend",(e)=>{
+  if (!touchstart) return;
+  const t=e.changedTouches[0];
+  const dx=t.clientX-touchstart.x;
+  const dy=t.clientY-touchstart.y;
+  touchstart=null;
+  if (Math.max(Math.abs(dx),Math.abs(dy))<22){
+    if (gamestate==="title"||gamestate==="gameover") handleok();
+    return;
+  }
+  if (Math.abs(dx)>Math.abs(dy)){
+    queuedir(dx>0?1:-1,0);
+  } else {
+    queuedir(0,dy>0?1:-1);
+  }
+});
+
+mutebutton.addEventListener("click",()=>{
+  muted=!muted;
+  mutebutton.textContent=muted?"OFF":"SFX";
+  mutebutton.classList.toggle("muted",muted);
+});
+
+pausebutton.addEventListener("click",()=>{
+  if (gamestate==="playing"||gamestate==="paused") handleok();
+});
 
 updatehud();
 requestAnimationFrame(gameloop);
