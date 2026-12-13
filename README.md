@@ -1,4 +1,5 @@
 # Nokia Snake 3310
+![screenshot](screenshots/Screenshot_20261213-145320_Chrome.jpg)
 Nokia Snake 3310 exactly what it says no intro needed +_+
 
 **Play on:** https://parthsharma256.itch.io/nokia-snake
