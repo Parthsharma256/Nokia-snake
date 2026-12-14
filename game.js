@@ -54,12 +54,20 @@ let touchstart=null;
 function gethighkey(id){
   return "nokia_snake_hi_"+id;
 }
+const memscores={};
 function gethighscore(id){
-  return Number(localStorage.getItem(gethighkey(id))||0);
-}
+  try {
+  return Number(localStorage.getItem(gethighkey(id))||memscores[id] ||0);
+} catch (e){
+    return memscores[id]||0;
+  }}
 function savehighscore(id,val){
+  memscores[id] = val;
+  try{
   localStorage.setItem(gethighkey(id),String(val));
+} catch (e){}
 }
+
 function tickdelay(){
   return Math.max(58,225-(speedlvl-1)*19);
 }
@@ -453,6 +461,7 @@ function drawoverlay(title,sub1,sub2){
 }
 
 function gameloop(now){
+   requestAnimationFrame(gameloop);
   animtick++;
   if (gamestate==="title"){
     drawtitle();
@@ -480,7 +489,6 @@ function gameloop(now){
       drawoverlay("GAME OVER",line1,"TAP OK FOR MENU");
     }
   }
-  requestAnimationFrame(gameloop);
 }
 
 window.addEventListener("keydown",(e)=>{
